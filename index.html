@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sequence Foundry · Return order lab</title>
+  <meta name="description" content="Explore sequence risk by testing every distinct ordering of annual returns and comparing two-year swaps.">
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Sequence Foundry</div>
+    <nav><button class="quiet" id="method">Method</button><button id="export">↓ &nbsp; Export CSV</button></nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div><h1>Return order lab</h1><p>Keep the returns fixed. Change when they happen.</p></div>
+      <div class="tag" id="orders" role="status"></div>
+    </div>
+    <form id="scenario">
+      <label>Starting balance · ₹<input id="capital" type="number" required min="1" max="1000000000" value="1000000"></label>
+      <label>Annual withdrawal · ₹<input id="draw" type="number" required min="0" max="1000000000" value="120000"></label>
+      <label>Annual returns · %<input id="returns" type="text" required value="14, -26, 9, 32, -9, 7, 21, -4" aria-describedby="instructions"></label>
+      <button class="accent" id="run">Run analysis</button>
+    </form>
+    <div class="notes"><span id="instructions">Enter 3–9 comma-separated returns. The example uses synthetic data.</span><button id="reset" class="quiet">Reset example</button></div>
+    <p id="error" role="alert" hidden></p>
+    <div id="results" inert>
+    <section class="metrics" aria-label="Scenario results">
+      <div><h2>Ending balance</h2><output id="ending"></output><p id="ending-note"></p></div>
+      <div><h2>Fully funded orders</h2><output id="funded"></output><p id="funded-note"></p></div>
+      <div><h2>95% coverage draw</h2><output id="limit"></output><p>Per year across these orderings</p></div>
+      <div><h2>Largest swap effect</h2><output id="largest"></output><p id="largest-note"></p></div>
+    </section>
+    <div class="panels">
+      <section class="panel">
+        <div class="panel-title"><h2>Balance over time</h2><button id="reverse">Reverse years</button></div>
+        <div class="keys"><span>Current order</span><span>Median</span><span>10th–90th percentile</span></div>
+        <canvas id="chart" role="img" aria-label="Ending balances at each year"></canvas>
+        <div class="sequence-head"><h3>Annual returns</h3><button class="quiet" id="undo" disabled>Undo last change</button></div>
+        <div id="tiles"></div>
+        <p class="explain" id="tile-note">Pick two years to exchange their returns.</p>
+      </section>
+      <section class="panel">
+        <div class="panel-title"><h2>Swap impact</h2><span class="unit">Ending balance · ₹</span></div>
+        <p class="explain">Choose a pair to preview the change.</p>
+        <div id="matrix" role="group" aria-label="Choose two years to exchange"></div>
+        <div class="scale"><span>Lower</span><i></i><span>Higher</span></div>
+        <div class="swap"><div><h3 id="pair"></h3><output id="effect"></output></div><button class="accent" id="apply">Apply swap</button></div>
+        <p class="explain" id="swap-note" aria-live="polite"></p>
+      </section>
+    </div>
+    <section class="panel ledger">
+      <div class="panel-title"><h2>Year-by-year ledger</h2><span class="unit">Withdrawals at year end</span></div>
+      <div class="scroll"><table><thead><tr><th>Year</th><th>Return</th><th>Opening</th><th>Paid out</th><th>Unpaid</th><th>Closing</th></tr></thead><tbody id="ledger"></tbody></table></div>
+    </section>
+    </div>
+    <footer>Each distinct ordering has equal weight. The results describe this scenario and assume fixed withdrawals, zero borrowing, and no fees or taxes.</footer>
+  </main>
+  <dialog id="details">
+    <form method="dialog"><button aria-label="Close method">×</button></form>
+    <h2>How the lab works</h2>
+    <p>Each year, the balance grows by the annual return. A fixed withdrawal follows. If the account falls short, the ledger records the unpaid amount and the balance stops at zero.</p>
+    <h3>Why order matters</h3>
+    <p>With zero withdrawals, the same growth factors multiply to the same final value in any order. After an early loss, a fixed withdrawal leaves less capital for later gains. Try setting the annual withdrawal to zero and reversing the years.</p>
+    <h3>Coverage</h3>
+    <p>The engine enumerates all distinct permutations, counting identical returns only once per distinct order. A fully funded order pays every withdrawal, even if its last payment takes the account to zero.</p>
+    <p>The coverage draw is the largest whole-rupee annual amount funded by at least 95% of those orders. The percentile band summarizes each year separately. These shares describe a fixed list of returns and carry no forecast of market probabilities.</p>
+    <h3>Swap impact</h3>
+    <p>Each cell compares two years exchanged in isolation against your current order. Darker colors show larger changes relative to the biggest swap in this scenario. The dotted preview line shows the selected swap.</p>
+  </dialog>
+  <noscript>Enable JavaScript to calculate the return permutations.</noscript>
+  <script src="engine.js"></script>
+  <script src="studio.js"></script>
+</body>
+</html>
