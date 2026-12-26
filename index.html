@@ -3,9 +3,143 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sequence Foundry · Return order lab</title>
+  <title>Sequence Foundry · Sequence risk simulator</title>
   <meta name="description" content="Explore sequence risk by testing every distinct ordering of annual returns and comparing two-year swaps.">
-  <link rel="stylesheet" href="studio.css">
+  <style>
+:root {
+  --ink: #122f2a;
+  --teal: #036d58;
+  --muted: #516760;
+  --line: #d4ded8;
+  --paper: #f4f6f1;
+  --blue: #344cbd;
+  --rust: #ab3d26;
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--paper);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header, .intro, nav, .brand, .notes, .panel-title, .sequence-head, .swap, .keys, .scale { display: flex; align-items: center; gap: 12px; }
+header, .intro, .notes, .panel-title, .sequence-head, .swap, .scale { justify-content: space-between; }
+header { padding: 15px max(calc((100% - 1260px)/2), 4vw); background: #11342d; color: #fff; }
+.brand { font-size: 20px; letter-spacing: -.7px; font-weight: 650; }
+.mark { display: flex; align-items: center; gap: 3px; transform: skew(-12deg); }
+.mark i { background: #d8fc79; width: 5px; height: 26px; }
+.mark i:first-child { height: 12px; }
+.mark i:nth-child(2) { height: 20px; }
+.mark i:last-child { height: 15px; }
+main { width: min(1260px, 92%); margin: auto; }
+h1, h2, h3, p { margin: 0; }
+h1 { font: 500 clamp(35px, 4.2vw, 58px)/1.15 Georgia, serif; letter-spacing: -.045em; }
+h2 { font-size: 19px; font-weight: 650; letter-spacing: -.5px; }
+h3, label, button, .tag { font-weight: 600; font-size: 14px; }
+.intro { margin: 28px 0 22px; }
+.intro p { color: var(--muted); margin-top: 4px; }
+.tag { color: var(--teal); background: #e2ede4; border-radius: 6px; padding: 6px 12px; }
+button { background: #fff; color: var(--ink); border: 1px solid #c7d5ce; border-radius: 7px; padding: 9px 14px; cursor: pointer; font-family: inherit; }
+button:hover { border-color: var(--teal); filter: brightness(.96); }
+button:disabled { opacity: .5; cursor: default; }
+button.quiet { padding: 5px 0; border-color: transparent; background: transparent; color: var(--teal); }
+button.quiet:hover { text-decoration: underline; }
+header button.quiet { color: #fff; }
+.accent { color: #fff; background: var(--teal); border-color: var(--teal); }
+:focus-visible { outline: 3px solid #7569ed; outline-offset: 3px; }
+#scenario { display: grid; grid-template-columns: 1fr 1fr 2.15fr auto; gap: 15px; align-items: end; }
+input { display: block; border: 1px solid #c4cfc9; border-radius: 7px; padding: 10px 12px; background: white; color: var(--ink); width: 100%; margin-top: 5px; font: inherit; font-weight: 400; font-size: 16px; }
+#scenario button, input { min-height: 44px; }
+.notes, .notes button, .explain, .metrics p, .keys, .unit, footer { font-size: 13px; color: var(--muted); }
+.notes { margin: 4px 0 14px; }
+.notes button { white-space: nowrap; }
+#error { color: var(--rust); margin-bottom: 12px; }
+#results[inert] { opacity: .55; }
+.metrics { display: grid; grid-template-columns: repeat(4,1fr); background: #e6ece6; border-radius: 12px; padding: 18px 0; }
+.metrics div { padding: 0 22px; }
+.metrics div + div { border-left: 1px solid #c7d6cc; }
+.metrics h2 { font-size: 14px; font-weight: 550; letter-spacing: 0; }
+output { display: block; font-size: clamp(22px,2.35vw,32px); font-weight: 600; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.panels { margin: 17px 0; display: grid; grid-template-columns: 1.68fr 1fr; gap: 17px; }
+.panel { padding: clamp(16px,1.9vw,25px); background: white; border: 1px solid var(--line); border-radius: 13px; min-width: 0; }
+.simulator { color: #f1f8f3; background: radial-gradient(ellipse at 10% 0%, #193e37, transparent 68%), #102628; border-color: #102628; }
+.simulator .quiet, .simulator .explain, .keys { color: #b5ceca; }
+.simulator :focus-visible { outline-color: #f7db7e; }
+#year { color: #d0e5de; font-size: 13px; letter-spacing: .02em; }
+.comparison { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 14px; }
+.comparison > div { min-width: 0; }
+.comparison span { display: block; color: #c1d5d0; font-size: 13px; }
+.comparison strong { font-size: clamp(19px, 2vw, 26px); letter-spacing: -.035em; font-weight: 550; overflow-wrap: anywhere; }
+.comparison div:first-child strong { color: #ccfa76; }
+.comparison div:nth-child(2) strong { color: #68d8fc; }
+.comparison div:last-child { text-align: right; }
+.keys { gap: 18px; flex-wrap: wrap; margin: 8px 0 16px; font-size: 12px; justify-content: center; }
+.keys span::before { content: ''; display: inline-block; vertical-align: middle; margin: 0 6px 2px 0; width: 16px; border-top: 2px dashed #b0cac8; }
+.keys span:nth-child(2)::before { border-top: 10px solid #25534e; }
+.keys span:last-child::before { border-top: 1px solid #6fbeb5; }
+#chart { width: 100%; height: clamp(210px,19vw,290px); display: block; margin-top: 10px; cursor: crosshair; }
+.transport { display: flex; gap: 16px; align-items: center; }
+.transport button { padding: 9px 10px; }
+#play { min-width: 90px; background: #ccfa76; color: #102628; border-color: #ccfa76; font-weight: 700; }
+#timeline { flex: 1; min-width: 0; padding: 0; margin: 0; accent-color: #ccfa76; cursor: pointer; background: transparent; }
+#speed { width: 62px; color: #eef7ee; background: #21423e; border-color: #42605f; }
+.sequence-head { margin-top: 15px; padding-top: 10px; border-top: 1px solid #34514c; flex-wrap: wrap; }
+.sequence-head h3 { margin-right: auto; }
+.focus-year { background: #edf7df; }
+#tiles { display: grid; grid-template-columns: repeat(var(--n),minmax(0,1fr)); gap: 5px; margin: 6px 0; }
+#tiles button { padding: 9px 1px; font-size: 14px; overflow-wrap: anywhere; border-color: transparent; color: #b7f4ca; background: #254940; }
+#tiles button.negative { color: #ffbaa2; background: #4b3430; }
+#tiles button[aria-pressed="true"] { outline: 2px solid #ccfa76; }
+#tiles small { display: block; font-size: 11px; margin-bottom: 3px; font-weight: 500; }
+.panel-title + p { margin: 5px 0 10px; }
+#matrix { display: grid; grid-template-columns: 22px repeat(var(--n),minmax(0,1fr)); gap: 4px; align-items: center; text-align: center; max-width: 385px; margin: auto; font-size: 12px; color: var(--muted); }
+#matrix button, .diagonal { height: clamp(25px, 2.9vw, 40px); border: 1px solid transparent; padding: 0; border-radius: 4px; font-size: 13px; }
+#matrix button[aria-pressed="true"] { outline: 2px solid var(--blue); outline-offset: 0; }
+.diagonal { background: #f6f7f6; border: 0; }
+.scale { font-size: 12px; margin: 10px auto 15px; max-width: 350px; }
+.scale i { flex: 1; height: 6px; border-radius: 6px; background: linear-gradient(90deg,#b64c35,#fbe7df,#edf1eb,#d4e9e2,#04795e); }
+.swap { border-top: 1px solid var(--line); padding: 12px 0 5px; }
+.swap output { font-size: 23px; color: var(--blue); }
+.scroll { overflow-x: auto; }
+table { width: 100%; text-align: right; border-collapse: collapse; font-size: 14px; margin-top: 10px; white-space: nowrap; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; }
+th { color: var(--muted); font-weight: 550; }
+th:first-child, td:first-child { text-align: left; }
+.negative { color: var(--rust); }
+footer { padding: 23px 0 35px; }
+dialog { width: min(94%, 530px); padding: 25px; border: 1px solid var(--line); border-radius: 14px; color: inherit; }
+dialog::backdrop { background: #112c28a1; }
+dialog form { float: right; }
+dialog p { margin: 10px 0 15px; }
+@media (max-width: 920px) {
+  #scenario { grid-template-columns: 1fr 1fr; }
+  .panels { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr 1fr; row-gap: 17px; }
+  .metrics div:nth-child(3) { border: none; }
+  #matrix button, .diagonal { height: 30px; }
+}
+@media (max-width: 550px) {
+  .brand { font-size: 16px; }
+  .mark { display: none; }
+  header { gap: 5px; }
+  header button { font-size: 12px; padding-inline: 7px; }
+  #scenario label:last-of-type, #scenario button { grid-column: 1/-1; }
+  .intro, .panel-title { flex-wrap: wrap; }
+  .metrics div { padding: 0 10px; }
+  .metrics p, .notes, .unit { font-size: 12px; }
+  label, .metrics h2 { font-size: 13px; }
+  .keys { gap: 6px 10px; font-size: 11px; }
+  .comparison strong { font-size: clamp(14px, 4.2vw, 20px); }
+  .comparison span { font-size: 11px; }
+  .sequence-head { gap: 8px; }
+  .sequence-head button, .sequence-head h3 { font-size: 12px; }
+  .transport { gap: 10px; }
+  #play { min-width: 72px; }
+  #tiles { grid-template-columns: repeat(auto-fit,minmax(47px,1fr)); }
+  #tiles button { font-size: 12px; }
+  .swap { flex-wrap: wrap; }
+  .panel-title h2 { font-size: 17px; }
+}
+</style>
 </head>
 <body>
   <header>
@@ -14,7 +148,7 @@
   </header>
   <main>
     <div class="intro">
-      <div><h1>Return order lab</h1><p>Keep the returns fixed. Change when they happen.</p></div>
+      <div><h1>Sequence risk simulator</h1><p>Same returns, different years. Play two withdrawal plans side by side.</p></div>
       <div class="tag" id="orders" role="status"></div>
     </div>
     <form id="scenario">
@@ -33,11 +167,21 @@
       <div><h2>Largest swap effect</h2><output id="largest"></output><p id="largest-note"></p></div>
     </section>
     <div class="panels">
-      <section class="panel">
-        <div class="panel-title"><h2>Balance over time</h2><button id="reverse">Reverse years</button></div>
-        <div class="keys"><span>Current order</span><span>Median</span><span>10th–90th percentile</span></div>
-        <canvas id="chart" role="img" aria-label="Ending balances at each year"></canvas>
-        <div class="sequence-head"><h3>Annual returns</h3><button class="quiet" id="undo" disabled>Undo last change</button></div>
+      <section class="panel simulator" aria-label="Year-by-year comparison">
+        <div class="panel-title"><h2>Balance replay</h2><span id="year"></span></div>
+        <div class="comparison">
+          <div><span>Current order</span><strong id="now"></strong></div>
+          <div><span id="alternative">Swap preview</span><strong id="then"></strong></div>
+          <div><span>Difference</span><strong id="gap"></strong></div>
+        </div>
+        <svg xmlns="http://www.w3.org/2000/svg" id="chart" role="img" aria-label="Year-end balances in rupees"></svg>
+        <div class="keys"><span>Median</span><span>Middle 80%</span><span>Sample paths</span></div>
+        <div class="transport">
+          <button id="play" type="button">Play</button>
+          <input type="range" min="0" step="1" id="timeline" aria-label="Year of comparison">
+          <button id="speed" type="button" aria-label="Change playback speed">1×</button>
+        </div>
+        <div class="sequence-head"><h3>Annual returns</h3><button class="quiet" id="reverse">Reverse years</button><button class="quiet" id="undo" disabled>Undo</button></div>
         <div id="tiles"></div>
         <p class="explain" id="tile-note">Pick two years to exchange their returns.</p>
       </section>
@@ -67,10 +211,519 @@
     <p>The engine enumerates all distinct permutations, counting identical returns only once per distinct order. A fully funded order pays every withdrawal, even if its last payment takes the account to zero.</p>
     <p>The coverage draw is the largest whole-rupee annual amount funded by at least 95% of those orders. The percentile band summarizes each year separately. These shares describe a fixed list of returns and carry no forecast of market probabilities.</p>
     <h3>Swap impact</h3>
-    <p>Each cell compares two years exchanged in isolation against your current order. Darker colors show larger changes relative to the biggest swap in this scenario. The dotted preview line shows the selected swap.</p>
+    <p>Each cell compares two years exchanged in isolation against your current order. Darker colors show larger changes relative to the biggest swap in this scenario. The blue line shows the selected swap.</p>
+    <h3>Balance replay</h3>
+    <p>Play the two orders or move the slider to inspect a year. Amounts update after each withdrawal. The green line shows your order. The shaded band spans the 10th to 90th percentiles. Up to 32 faint lines illustrate actual paths sampled at evenly spaced positions in the enumeration. All summary numbers use every distinct order.</p>
   </dialog>
   <noscript>Enable JavaScript to calculate the return permutations.</noscript>
-  <script src="engine.js"></script>
-  <script src="studio.js"></script>
+  <script>
+/* All amounts use the same units. Returns are percentages, not fractions. */
+const Foundry = (() => {
+  'use strict';
+
+  function validate(returns, capital, draw) {
+    if (!Array.isArray(returns) || returns.length < 3 || returns.length > 9 ||
+        !returns.every(x => Number.isFinite(x) && x >= -95 && x <= 200)) {
+      throw new RangeError('Use 3–9 annual returns from −95% to 200%.');
+    }
+    if (!Number.isFinite(capital) || capital <= 0 || capital > 1e9 ||
+        !Number.isFinite(draw) || draw < 0 || draw > 1e9) {
+      throw new RangeError('Use positive capital and a nonnegative withdrawal, each up to ₹100 crore.');
+    }
+  }
+
+  // Avoid treating a round-off residue on the final payment as a shortfall.
+  function settle(available, draw) {
+    const net = available - draw;
+    return Math.abs(net) <= 1e-12 * Math.max(available, draw) ? 0 : net;
+  }
+
+  function trace(returns, capital, draw) {
+    validate(returns, capital, draw);
+    const balances = [capital];
+    let firstMiss = null;
+    let unpaid = 0;
+    let growth = 1;
+    let discountSum = 0;
+    for (const [index, rate] of returns.entries()) {
+      const factor = 1 + rate / 100;
+      const net = settle(balances[index] * factor, draw);
+      if (net < 0) {
+        firstMiss ??= index + 1;
+        unpaid -= net;
+      }
+      balances.push(Math.max(0, net));
+      growth *= factor;
+      discountSum += 1 / growth;
+    }
+    return { balances, ending: balances.at(-1), firstMiss, unpaid, capacity: capital / discountSum };
+  }
+
+  function distinctCount(values) {
+    let total = 1;
+    const seen = new Map();
+    for (const [i, value] of values.entries()) {
+      seen.set(value, (seen.get(value) || 0) + 1);
+      total = total * (i + 1) / seen.get(value);
+    }
+    return total;
+  }
+
+  function quantile(sorted, fraction) {
+    const position = fraction * (sorted.length - 1);
+    const lower = Math.floor(position);
+    return sorted[lower] + (sorted[Math.ceil(position)] - sorted[lower]) * (position - lower);
+  }
+
+  // Visit each unique prefix once. One typed array per year avoids retaining
+  // hundreds of thousands of separate paths in the browser.
+  function analyze(returns, capital, draw) {
+    validate(returns, capital, draw);
+    const count = distinctCount(returns);
+    const sorted = [...returns].sort((a, b) => a - b);
+    const factors = sorted.map(rate => 1 + rate / 100);
+    const years = sorted.length;
+    const columns = sorted.map(() => new Float64Array(count));
+    const limits = new Float64Array(count);
+    let cursor = 0;
+    let funded = 0;
+    function walk(depth, used, balance, growth, discounts, complete) {
+      if (depth === years) {
+        limits[cursor++] = capital / discounts;
+        if (complete) funded++;
+        return;
+      }
+      for (let i = 0; i < years; i++) {
+        if (used & (1 << i)) continue;
+        if (i > 0 && sorted[i] === sorted[i - 1] && !(used & (1 << (i - 1)))) continue;
+        const start = cursor;
+        const net = settle(balance * factors[i], draw);
+        const next = Math.max(0, net);
+        const product = growth * factors[i];
+        walk(depth + 1, used | (1 << i), next, product, discounts + 1 / product, complete && net >= 0);
+        columns[depth].fill(next, start, cursor);
+      }
+    }
+    walk(0, 0, capital, 1, 0, true);
+    // Preserve a few actual trajectories before sorting columns independently.
+    // Their positions span the enumeration. They do not estimate probabilities.
+    const sampleSize = Math.min(count, 32);
+    const paths = Array.from({ length: sampleSize }, (_, i) => {
+      const rank = Math.floor((i + 0.5) * count / sampleSize);
+      return [capital, ...columns.map(column => column[rank])];
+    });
+    for (const column of columns) column.sort();
+    limits.sort();
+    const bands = [0.1, 0.5, 0.9].map(p => [capital, ...columns.map(col => quantile(col, p))]);
+    // Pick the largest threshold that covers the required number of orders.
+    const required = Math.ceil(95 * count / 100);
+    const threshold = limits[count - required];
+    const draw95 = Math.floor(threshold + Number.EPSILON * threshold * years * 2);
+    const final = columns.at(-1);
+    return { count, funded, draw95, bands, paths, min: final[0], max: final.at(-1), median: bands[1].at(-1) };
+  }
+
+  function exchange(returns, i, j) {
+    const copy = [...returns];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+    return copy;
+  }
+
+  function swaps(returns, capital, draw) {
+    const original = trace(returns, capital, draw);
+    const pairs = [];
+    for (let i = 0; i < returns.length; i++) {
+      for (let j = i + 1; j < returns.length; j++) {
+        const path = exchange(returns, i, j);
+        const result = trace(path, capital, draw);
+        const delta = result.ending - original.ending;
+        pairs.push({ i, j, path, result, delta: Math.abs(delta) < 1e-6 ? 0 : delta });
+      }
+    }
+    return pairs.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  }
+
+  return { analyze, trace, swaps, exchange, distinctCount, validate };
+})();
+
+if (typeof module !== 'undefined') module.exports = Foundry;
+</script>
+  <script>
+/* Shared SVG geometry for the interactive simulator and GitHub's script-free preview. */
+const SequencePlot = (() => {
+  'use strict';
+  const axis = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 });
+  const round = x => Math.round(x * 10) / 10;
+  const lime = '#ccfa76', sky = '#68d8fc';
+
+  function draw(summary, current, variant, width, height, poster = false) {
+    const [low, median, high] = summary.bands;
+    const n = current.length - 1;
+    const font = poster ? 17 : width < 410 ? 10 : 12;
+    const left = poster ? 92 : width < 410 ? 53 : 70;
+    const right = width - (poster ? 28 : 13);
+    const top = 14, base = height - (poster ? 40 : 26);
+    const maximum = Math.max(...high, ...current, ...variant);
+    const step = 10 ** Math.floor(Math.log10(maximum / 4));
+    const tick = Math.ceil(maximum / (4 * step)) * step;
+    const x = i => round(left + (right - left) * i / n);
+    const y = v => round(base - (base - top) * v / (4 * tick));
+    const point = (v, i) => `${x(i)},${y(v)}`;
+    const path = values => 'M' + values.map(point).join(' ');
+    const line = (d, color, weight, extra = '') =>
+      `<path d="${d}" stroke="${color}" stroke-width="${weight}" fill="none" ${extra}/>`;
+    const grid = [];
+    for (let i = 0; i <= 4; i++) {
+      const pos = y(tick * i);
+      grid.push(`<path d="M${left} ${pos}H${right}" stroke="#2d494a"/>
+        <text x="${left - 11}" y="${pos + font * .35}" text-anchor="end">₹${axis.format(i * tick)}</text>`);
+    }
+    for (let i = 0; i <= n; i++) {
+      grid.push(`<path d="M${x(i)} ${top}V${base}" stroke="#294344" stroke-dasharray="2 5"/>
+        <text x="${x(i)}" y="${height - 5}" text-anchor="middle">${i ? 'Y' + i : 'Start'}</text>`);
+    }
+    function trace(values, color) {
+      const d = path(values);
+      return line(d, color, poster ? 15 : 9, 'opacity=".07"') +
+        line(d, color, poster ? 4.5 : 2.8) +
+        values.map((v,i) => `<circle cx="${x(i)}" cy="${y(v)}" r="${poster ? 5 : 3.2}" fill="#112829" stroke="${color}" stroke-width="2"/>`).join('');
+    }
+    const reveal = poster ? `<style>
+      @keyframes reveal { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+      @media (prefers-reduced-motion: no-preference) {
+        #window { transform-origin: ${left - 10}px 0; animation: reveal 4.8s ease-in-out both; }
+      }
+    </style>` : '';
+    const markup = `${reveal}<defs>
+      <clipPath id="field"><rect x="${left}" y="${top}" width="${right - left}" height="${base - top}"/></clipPath>
+      <clipPath id="played"><rect id="window" x="${left - 10}" width="${right - left + 20}" height="${height}"/></clipPath>
+      <linearGradient id="percentiles" x2="0" y2="1">
+        <stop stop-color="#49c8b2" stop-opacity=".23"/><stop offset="1" stop-color="#58b2be" stop-opacity=".08"/>
+      </linearGradient>
+    </defs>
+    <g font-size="${font}" fill="#a7c2bf">${grid.join('')}</g>
+    <g clip-path="url(#field)">
+      <path d="${path(high)} L${low.map(point).reverse().join(' ')} Z" fill="url(#percentiles)"/>
+      <g opacity=".16">${summary.paths.map(values => line(path(values), '#6fbeb5', 1)).join('')}</g>
+      ${line(path(median), '#b0cac8', poster ? 2 : 1.5, 'stroke-dasharray="5 6"')}
+    </g>
+    <g clip-path="url(#played)" stroke-linejoin="round">${trace(variant, sky)}${trace(current, lime)}</g>`;
+    // Cursor motion interpolates pixels only. The side-by-side amounts always
+    // describe a completed year, including at a payment shortfall.
+    function cursor(position) {
+      const t = Math.max(0, Math.min(n, position));
+      const i = Math.floor(t);
+      const at = series => y(series[i] + (t - i) * (series[Math.min(n,i+1)] - series[i]));
+      return { x: x(t), currentY: at(current), variantY: at(variant),
+        width: x(t) - left + (t === n ? 20 : 10), year: i };
+    }
+    return { markup, cursor, left, right, base, top };
+  }
+  return { draw };
+})();
+if (typeof module !== 'undefined') module.exports = SequencePlot;
+</script>
+  <script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const format = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  const money = n => '₹' + format.format(Math.max(0, n));
+  const deltaText = n => (n < -0.5 ? '−' : n >= 0.5 ? '+' : '') + money(Math.abs(n));
+  const label = n => (n > 0 ? '+' : '') + n + '%';
+  const form = el('scenario');
+  const history = [];
+  let capital, draw, rates, summary, current, pairs, selected, first;
+  let busy = false;
+
+  function text(id, value) {
+    el(id).textContent = value;
+  }
+
+  function part(tag, parent, value) {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    parent.append(node);
+    return node;
+  }
+
+  const timeline = el('timeline');
+  const svg = el('chart');
+  const speeds = [1, 2, 0.5];
+  let movie, position = 0, active = false, frame = 0, speed = 0, lastTime;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function seek(t) {
+    // Snap floating-point frame sums at exact payment dates.
+    const nearest = Math.round(t);
+    position = Math.max(0, Math.min(rates.length, Math.abs(t - nearest) < 1e-10 ? nearest : t));
+    const { x, currentY, variantY, width, year } =
+      movie.cursor(reducedMotion.matches ? Math.floor(position) : position);
+    el('window').setAttribute('width', width);
+    el('cursor').setAttribute('transform', 'translate(' + x + ' 0)');
+    el('green').setAttribute('cy', currentY);
+    el('sky').setAttribute('cy', variantY);
+    if (movie.year !== year) {
+      movie.year = year;
+      const base = current.balances[year], variant = selected.result.balances[year];
+      const name = year === 0 ? 'Start' : 'Year ' + year + ' of ' + rates.length;
+      text('year', name);
+      text('now', money(base));
+      text('then', money(variant));
+      text('gap', deltaText(variant - base));
+      timeline.value = year;
+      timeline.setAttribute('aria-valuetext', name + ', current ' + money(base) + ', swap ' + money(variant));
+      for (const [i, row] of Array.from(el('ledger').children).entries()) {
+        row.classList.toggle('focus-year', year === i + 1);
+      }
+    }
+  }
+
+  function pause() {
+    active = false;
+    cancelAnimationFrame(frame);
+    text('play', 'Play');
+  }
+
+  function advance(now) {
+    if (!active) return;
+    if (lastTime !== undefined) seek(position + Math.min(now - lastTime, 100) * speeds[speed] / 950);
+    lastTime = now;
+    if (position === rates.length) pause();
+    else frame = requestAnimationFrame(advance);
+  }
+
+  el('play').onclick = () => {
+    if (active) {
+      pause();
+      seek(Math.round(position));
+      return;
+    }
+    if (position === rates.length) seek(0);
+    active = true;
+    lastTime = undefined;
+    text('play', 'Pause');
+    frame = requestAnimationFrame(advance);
+  };
+
+  timeline.oninput = () => { pause(); seek(timeline.valueAsNumber); };
+  el('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length;
+    text('speed', speeds[speed] + '×');
+    el('speed').setAttribute('aria-label', 'Playback speed ' + speeds[speed] + ' times. Change speed.');
+  };
+  svg.onclick = event => {
+    if (!movie) return;
+    const px = event.clientX - svg.getBoundingClientRect().left;
+    pause();
+    seek(Math.round((px - movie.left) * rates.length / (movie.right - movie.left)));
+  };
+
+  function chart() {
+    if (!current || !svg.clientWidth) return;
+    const width = svg.clientWidth, height = svg.clientHeight;
+    movie = SequencePlot.draw(summary, current.balances, selected.result.balances, width, height);
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.innerHTML = movie.markup +
+      '<g id="cursor"><path d="M0 ' + movie.top + ' V' + movie.base + '" stroke="#c4d9d6" stroke-dasharray="2 4"/>' +
+      '<circle id="sky" r="5" stroke="#102c2b" stroke-width="2" fill="#68d8fc"/>' +
+      '<circle id="green" r="5" stroke="#102c2b" stroke-width="2" fill="#ccfa76"/></g>';
+    svg.setAttribute('aria-label', 'Current order ends at ' + money(current.ending) +
+      '. Median ends at ' + money(summary.median) + '. Swap preview ends at ' + money(selected.result.ending));
+    seek(position);
+  }
+
+  function preview(pair) {
+    pause();
+    position = rates.length;
+    timeline.max = rates.length;
+    selected = pair;
+    text('alternative', 'Swap Y' + (pair.i + 1) + ' ↔ Y' + (pair.j + 1));
+    text('pair', 'Year ' + (pair.i + 1) + ' ↔ Year ' + (pair.j + 1));
+    text('effect', deltaText(pair.delta));
+    text('swap-note', 'Blue line ends at ' + money(pair.result.ending) + '. ' +
+      (pair.result.firstMiss ? 'First shortfall in year ' + pair.result.firstMiss + '.' : 'All withdrawals covered.'));
+    for (const button of el('matrix').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.pair === pair.i + '-' + pair.j));
+    }
+    el('apply').disabled = rates[pair.i] === rates[pair.j];
+    chart();
+  }
+
+  function matrix() {
+    const grid = el('matrix');
+    grid.replaceChildren();
+    const peak = Math.abs(pairs[0].delta);
+    const lookup = rates.map(() => []);
+    for (const pair of pairs) {
+      lookup[pair.i][pair.j] = pair;
+      lookup[pair.j][pair.i] = pair;
+    }
+    part('span', grid, '');
+    rates.forEach((_, i) => part('span', grid, i + 1));
+    rates.forEach((_, i) => {
+      part('span', grid, i + 1);
+      rates.forEach((__, j) => {
+        if (i === j) {
+          part('span', grid, '').className = 'diagonal';
+          return;
+        }
+        const pair = lookup[i][j];
+        const power = peak ? Math.abs(pair.delta) / peak : 0;
+        const color = pair.delta >= 0 ? '0,112,85' : '178,65,36';
+        const cell = part('button', grid, power ? (pair.delta > 0 ? '+' : '−') : '·');
+        cell.style.background = power ? 'rgba(' + color + ',' + (0.1 + power * 0.9) + ')' : '#edf1ee';
+        cell.style.color = power > 0.53 ? '#fff' : '#152f27';
+        cell.dataset.pair = pair.i + '-' + pair.j;
+        cell.title = 'Swap years ' + (i + 1) + ' and ' + (j + 1) + ' · ' + deltaText(pair.delta);
+        cell.setAttribute('aria-label', cell.title);
+        cell.onclick = () => preview(pair);
+      });
+    });
+  }
+
+  function rows() {
+    return rates.map((rate, i) => {
+      const opening = current.balances[i];
+      const paid = Math.min(draw, opening * (1 + rate / 100));
+      return [i + 1, rate, opening, paid, draw - paid, current.balances[i + 1]];
+    });
+  }
+
+  function renderOrder() {
+    first = null;
+    text('tile-note', 'Pick two years to exchange their returns.');
+    el('undo').disabled = history.length === 0;
+    el('returns').value = rates.join(', ');
+    current = Foundry.trace(rates, capital, draw);
+    pairs = Foundry.swaps(rates, capital, draw);
+    text('ending', money(current.ending));
+    text('ending-note', current.firstMiss ? 'First shortfall in year ' + current.firstMiss :
+      'All ' + rates.length + ' withdrawals covered');
+    text('largest', deltaText(pairs[0].delta));
+    text('largest-note', pairs[0].delta ? 'Exchange years ' + (pairs[0].i + 1) + ' and ' + (pairs[0].j + 1) :
+      'Every pair gives the same finish');
+    document.documentElement.style.setProperty('--n', rates.length);
+    const tiles = el('tiles');
+    tiles.replaceChildren();
+    rates.forEach((value, i) => {
+      const tile = part('button', tiles, '');
+      if (value < 0) tile.className = 'negative';
+      part('small', tile, 'Y' + (i + 1));
+      tile.append(label(value));
+      tile.setAttribute('aria-pressed', 'false');
+      tile.onclick = () => {
+        if (first === null) {
+          first = i;
+          tile.setAttribute('aria-pressed', 'true');
+          text('tile-note', 'Choose a year to swap with year ' + (i + 1) + ', or select it again to cancel.');
+        } else if (first === i) {
+          first = null;
+          tile.setAttribute('aria-pressed', 'false');
+          text('tile-note', 'Pick two years to exchange their returns.');
+        } else {
+          change(Foundry.exchange(rates, first, i));
+        }
+      };
+    });
+    const ledger = el('ledger');
+    ledger.replaceChildren();
+    for (const [year, rate, ...amounts] of rows()) {
+      const tr = part('tr', ledger, '');
+      part('td', tr, year);
+      const td = part('td', tr, label(rate));
+      if (rate < 0) td.className = 'negative';
+      amounts.forEach(n => part('td', tr, money(n)));
+    }
+    matrix();
+    preview(pairs[0]);
+  }
+
+  function change(next) {
+    if (busy || !form.reportValidity()) return;
+    history.push(rates);
+    rates = next;
+    renderOrder();
+  }
+
+  function lockResults(locked) {
+    if (locked) pause();
+    el('results').inert = locked;
+    el('export').disabled = locked;
+  }
+
+  function run() {
+    const values = el('returns').value.split(',').map(value => value.trim() === '' ? NaN : Number(value));
+    const initial = el('capital').valueAsNumber;
+    const withdrawal = el('draw').valueAsNumber;
+    try {
+      Foundry.validate(values, initial, withdrawal);
+    } catch (error) {
+      text('error', error.message);
+      el('error').hidden = false;
+      return;
+    }
+    el('error').hidden = true;
+    busy = true;
+    lockResults(true);
+    for (const input of form.querySelectorAll('input')) input.readOnly = true;
+    el('run').disabled = true;
+    text('orders', 'Computing all distinct orders…');
+    // Yield for a paint before enumerating a large scenario.
+    requestAnimationFrame(() => setTimeout(() => {
+      summary = Foundry.analyze(values, initial, withdrawal);
+      rates = values;
+      capital = initial;
+      draw = withdrawal;
+      history.length = 0;
+      text('orders', format.format(summary.count) + (summary.count === 1 ? ' distinct order' : ' distinct orders'));
+      text('funded', (100 * summary.funded / summary.count).toFixed(1) + '%');
+      text('funded-note', format.format(summary.funded) + ' of ' + format.format(summary.count) + ' orders');
+      text('limit', money(summary.draw95));
+      renderOrder();
+      busy = false;
+      lockResults(false);
+      for (const input of form.querySelectorAll('input')) input.readOnly = false;
+      el('run').disabled = false;
+    }, 0));
+  }
+
+  form.onsubmit = event => { event.preventDefault(); if (!busy) run(); };
+  form.oninput = () => {
+    lockResults(true);
+    el('error').hidden = true;
+    text('orders', 'Run analysis to update results');
+  };
+  el('reverse').onclick = () => change([...rates].reverse());
+  el('apply').onclick = () => change(selected.path);
+  el('undo').onclick = () => {
+    if (history.length && !busy) {
+      rates = history.pop();
+      renderOrder();
+    }
+  };
+  el('reset').onclick = () => {
+    if (busy) return;
+    form.reset();
+    run();
+  };
+  el('method').onclick = () => el('details').showModal();
+  el('export').onclick = () => {
+    if (!current || busy) return;
+    const lines = ['Year,Return_percent,Opening_INR,Paid_INR,Unpaid_INR,Closing_INR'];
+    for (const [year, rate, ...amounts] of rows()) {
+      lines.push([year, rate, ...amounts.map(n => n.toFixed(2))].join(','));
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'text/csv'}));
+    a.download = 'sequence-foundry.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  };
+  new ResizeObserver(chart).observe(el('chart'));
+  run();
+})();
+</script>
 </body>
 </html>
