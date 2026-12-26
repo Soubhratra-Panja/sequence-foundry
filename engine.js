@@ -86,6 +86,13 @@ const Foundry = (() => {
       }
     }
     walk(0, 0, capital, 1, 0, true);
+    // Preserve a few actual trajectories before sorting columns independently.
+    // Their positions span the enumeration. They do not estimate probabilities.
+    const sampleSize = Math.min(count, 32);
+    const paths = Array.from({ length: sampleSize }, (_, i) => {
+      const rank = Math.floor((i + 0.5) * count / sampleSize);
+      return [capital, ...columns.map(column => column[rank])];
+    });
     for (const column of columns) column.sort();
     limits.sort();
     const bands = [0.1, 0.5, 0.9].map(p => [capital, ...columns.map(col => quantile(col, p))]);
@@ -94,7 +101,7 @@ const Foundry = (() => {
     const threshold = limits[count - required];
     const draw95 = Math.floor(threshold + Number.EPSILON * threshold * years * 2);
     const final = columns.at(-1);
-    return { count, funded, draw95, bands, min: final[0], max: final.at(-1), median: bands[1].at(-1) };
+    return { count, funded, draw95, bands, paths, min: final[0], max: final.at(-1), median: bands[1].at(-1) };
   }
 
   function exchange(returns, i, j) {

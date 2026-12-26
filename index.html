@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sequence Foundry · Return order lab</title>
+  <title>Sequence Foundry · Sequence risk simulator</title>
   <meta name="description" content="Explore sequence risk by testing every distinct ordering of annual returns and comparing two-year swaps.">
   <link rel="stylesheet" href="studio.css">
 </head>
@@ -14,7 +14,7 @@
   </header>
   <main>
     <div class="intro">
-      <div><h1>Return order lab</h1><p>Keep the returns fixed. Change when they happen.</p></div>
+      <div><h1>Sequence risk simulator</h1><p>Same returns, different years. Play two withdrawal plans side by side.</p></div>
       <div class="tag" id="orders" role="status"></div>
     </div>
     <form id="scenario">
@@ -33,11 +33,21 @@
       <div><h2>Largest swap effect</h2><output id="largest"></output><p id="largest-note"></p></div>
     </section>
     <div class="panels">
-      <section class="panel">
-        <div class="panel-title"><h2>Balance over time</h2><button id="reverse">Reverse years</button></div>
-        <div class="keys"><span>Current order</span><span>Median</span><span>10th–90th percentile</span></div>
-        <canvas id="chart" role="img" aria-label="Ending balances at each year"></canvas>
-        <div class="sequence-head"><h3>Annual returns</h3><button class="quiet" id="undo" disabled>Undo last change</button></div>
+      <section class="panel simulator" aria-label="Year-by-year comparison">
+        <div class="panel-title"><h2>Balance replay</h2><span id="year"></span></div>
+        <div class="comparison">
+          <div><span>Current order</span><strong id="now"></strong></div>
+          <div><span id="alternative">Swap preview</span><strong id="then"></strong></div>
+          <div><span>Difference</span><strong id="gap"></strong></div>
+        </div>
+        <svg xmlns="http://www.w3.org/2000/svg" id="chart" role="img" aria-label="Year-end balances in rupees"></svg>
+        <div class="keys"><span>Median</span><span>Middle 80%</span><span>Sample paths</span></div>
+        <div class="transport">
+          <button id="play" type="button">Play</button>
+          <input type="range" min="0" step="1" id="timeline" aria-label="Year of comparison">
+          <button id="speed" type="button" aria-label="Change playback speed">1×</button>
+        </div>
+        <div class="sequence-head"><h3>Annual returns</h3><button class="quiet" id="reverse">Reverse years</button><button class="quiet" id="undo" disabled>Undo</button></div>
         <div id="tiles"></div>
         <p class="explain" id="tile-note">Pick two years to exchange their returns.</p>
       </section>
@@ -67,10 +77,13 @@
     <p>The engine enumerates all distinct permutations, counting identical returns only once per distinct order. A fully funded order pays every withdrawal, even if its last payment takes the account to zero.</p>
     <p>The coverage draw is the largest whole-rupee annual amount funded by at least 95% of those orders. The percentile band summarizes each year separately. These shares describe a fixed list of returns and carry no forecast of market probabilities.</p>
     <h3>Swap impact</h3>
-    <p>Each cell compares two years exchanged in isolation against your current order. Darker colors show larger changes relative to the biggest swap in this scenario. The dotted preview line shows the selected swap.</p>
+    <p>Each cell compares two years exchanged in isolation against your current order. Darker colors show larger changes relative to the biggest swap in this scenario. The blue line shows the selected swap.</p>
+    <h3>Balance replay</h3>
+    <p>Play the two orders or move the slider to inspect a year. Amounts update after each withdrawal. The green line shows your order. The shaded band spans the 10th to 90th percentiles. Up to 32 faint lines illustrate actual paths sampled at evenly spaced positions in the enumeration. All summary numbers use every distinct order.</p>
   </dialog>
   <noscript>Enable JavaScript to calculate the return permutations.</noscript>
   <script src="engine.js"></script>
+  <script src="plot.js"></script>
   <script src="studio.js"></script>
 </body>
 </html>

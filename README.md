@@ -1,10 +1,10 @@
 # Sequence Foundry
 
-Which two years matter most to a portfolio that pays a fixed amount every year? Sequence Foundry answers that question for a list of annual returns. It enumerates every distinct ordering, charts the range of outcomes, and lets you preview each two-year exchange.
+[![Sequence Foundry chart comparing the original order and a swap of years 2 and 7](preview.svg)](https://soubhratra-panja.github.io/sequence-foundry/)
 
-## Run locally
+**[Launch the interactive simulator](https://soubhratra-panja.github.io/sequence-foundry/)** · [Download the offline HTML](https://github.com/Soubhratra-Panja/sequence-foundry/raw/refs/heads/gh-pages/index.html)
 
-Download and extract the repository, then open **index.html** in a modern browser. The app runs offline and uses no external data or packages.
+How much can the timing of a loss change a portfolio that pays a fixed amount every year? Compare any two years, then watch the difference unfold one withdrawal at a time.
 
 ## Try the eight-year experiment
 
@@ -16,7 +16,12 @@ The starting balance is ₹10,00,000. The withdrawal is ₹1,20,000 at the end o
 | Exchange years 2 and 7 | ₹5,04,661 |
 | Difference | +₹3,10,242 |
 
-Select the cell for years 2 and 7 in **Swap impact**. The dotted line previews the exchange. Apply it to see the ledger change, then undo it. Next, set the withdrawal to zero and rerun the experiment. The order effect disappears because the same growth factors multiply together.
+1. Press **Play**. The green line follows the original order. The blue line exchanges years 2 and 7.
+2. Pause at year 2 or drag the slider there. The original balance is ₹6,34,800 and the alternative is ₹11,14,200. The ledger highlights the corresponding year.
+3. Choose another pair in **Swap impact**. Press **Apply swap** to update the ledger or **Undo** to go back. Export the current order as CSV.
+4. Set the annual withdrawal to zero and rerun the experiment. The order effect disappears because the same growth factors multiply together.
+
+The speed button cycles through 1×, 2× and 0.5×. You can also click the plot to jump to a year. Each displayed amount is a year-end balance after the withdrawal. The faint lines show up to 32 actual paths selected at evenly spaced positions in the enumeration. The shaded band covers the 10th to 90th percentiles, calculated from all distinct orders.
 
 The sample has 40,320 orderings. Exactly 36,329 cover all eight payments. A withdrawal of ₹1,14,790 covers 38,305 orderings, and raising it by ₹1 drops coverage to 38,303, just below the 95% threshold of 38,304.
 
@@ -32,10 +37,11 @@ The calculator assigns equal weight to each distinct order of the chosen returns
 
 ## Development
 
-Run the regression suite with Node.js 24.
+Open `index.html` directly in a browser. The simulator uses no packages or external data. With Node.js 24, run the tests and regenerate the README graphic and offline HTML.
 
 ```sh
 node --test engine.test.cjs
+node build.cjs
 ```
 
-`engine.js` contains the enumeration, payment and sensitivity calculations. `studio.js` draws the chart, handles the swap matrix and exports the current ledger as CSV.
+`engine.js` contains the enumeration, payment and sensitivity calculations. `plot.js` draws both versions of the chart. `studio.js` handles playback, the swap matrix and CSV export. The `gh-pages` branch serves the generated `sequence-foundry.html` as `index.html`.

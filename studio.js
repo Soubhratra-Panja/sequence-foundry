@@ -3,7 +3,6 @@
 (() => {
   const el = id => document.getElementById(id);
   const format = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
-  const axis = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 });
   const money = n => '₹' + format.format(Math.max(0, n));
   const deltaText = n => (n < -0.5 ? '−' : n >= 0.5 ? '+' : '') + money(Math.abs(n));
   const label = n => (n > 0 ? '+' : '') + n + '%';
@@ -23,68 +22,101 @@
     return node;
   }
 
+  const timeline = el('timeline');
+  const svg = el('chart');
+  const speeds = [1, 2, 0.5];
+  let movie, position = 0, active = false, frame = 0, speed = 0, lastTime;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function seek(t) {
+    // Snap floating-point frame sums at exact payment dates.
+    const nearest = Math.round(t);
+    position = Math.max(0, Math.min(rates.length, Math.abs(t - nearest) < 1e-10 ? nearest : t));
+    const { x, currentY, variantY, width, year } =
+      movie.cursor(reducedMotion.matches ? Math.floor(position) : position);
+    el('window').setAttribute('width', width);
+    el('cursor').setAttribute('transform', 'translate(' + x + ' 0)');
+    el('green').setAttribute('cy', currentY);
+    el('sky').setAttribute('cy', variantY);
+    if (movie.year !== year) {
+      movie.year = year;
+      const base = current.balances[year], variant = selected.result.balances[year];
+      const name = year === 0 ? 'Start' : 'Year ' + year + ' of ' + rates.length;
+      text('year', name);
+      text('now', money(base));
+      text('then', money(variant));
+      text('gap', deltaText(variant - base));
+      timeline.value = year;
+      timeline.setAttribute('aria-valuetext', name + ', current ' + money(base) + ', swap ' + money(variant));
+      for (const [i, row] of Array.from(el('ledger').children).entries()) {
+        row.classList.toggle('focus-year', year === i + 1);
+      }
+    }
+  }
+
+  function pause() {
+    active = false;
+    cancelAnimationFrame(frame);
+    text('play', 'Play');
+  }
+
+  function advance(now) {
+    if (!active) return;
+    if (lastTime !== undefined) seek(position + Math.min(now - lastTime, 100) * speeds[speed] / 950);
+    lastTime = now;
+    if (position === rates.length) pause();
+    else frame = requestAnimationFrame(advance);
+  }
+
+  el('play').onclick = () => {
+    if (active) {
+      pause();
+      seek(Math.round(position));
+      return;
+    }
+    if (position === rates.length) seek(0);
+    active = true;
+    lastTime = undefined;
+    text('play', 'Pause');
+    frame = requestAnimationFrame(advance);
+  };
+
+  timeline.oninput = () => { pause(); seek(timeline.valueAsNumber); };
+  el('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length;
+    text('speed', speeds[speed] + '×');
+    el('speed').setAttribute('aria-label', 'Playback speed ' + speeds[speed] + ' times. Change speed.');
+  };
+  svg.onclick = event => {
+    if (!movie) return;
+    const px = event.clientX - svg.getBoundingClientRect().left;
+    pause();
+    seek(Math.round((px - movie.left) * rates.length / (movie.right - movie.left)));
+  };
+
   function chart() {
-    if (!current) return;
-    const canvas = el('chart');
-    const ctx = canvas.getContext('2d');
-    const width = canvas.clientWidth, height = canvas.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    ctx.scale(ratio, ratio);
-    const [low, middle, high] = summary.bands;
-    const cap = Math.max(...high, ...current.balances, ...selected.result.balances) * 1.06;
-    const x = i => 64 + (width - 80) * i / rates.length;
-    const y = amount => height - 30 - (height - 46) * amount / cap;
-    ctx.font = '12px "Segoe UI", sans-serif';
-    ctx.fillStyle = '#52685e';
-    ctx.textAlign = 'right';
-    for (let i = 0; i <= 4; i++) {
-      const amount = i * cap / 4;
-      ctx.fillText('₹' + axis.format(amount), 56, y(amount) + 4);
-      ctx.fillStyle = '#e1e8e3';
-      ctx.fillRect(x(0), y(amount), width - 80, 1);
-      ctx.fillStyle = '#52685e';
-    }
-    ctx.textAlign = 'center';
-    for (let i = 0; i <= rates.length; i++) {
-      ctx.fillText(i ? 'Y' + i : 'Start', x(i), height - 6);
-    }
-    ctx.beginPath();
-    high.forEach((amount, i) => ctx.lineTo(x(i), y(amount)));
-    for (let i = rates.length; i >= 0; i--) ctx.lineTo(x(i), y(low[i]));
-    ctx.closePath();
-    ctx.fillStyle = '#dcebe4';
-    ctx.fill();
-    function line(values, color, weight, dash) {
-      ctx.beginPath();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = weight;
-      ctx.lineJoin = 'round';
-      ctx.setLineDash(dash);
-      values.forEach((amount, i) => ctx.lineTo(x(i), y(amount)));
-      ctx.stroke();
-    }
-    line(middle, '#728580', 1.7, [6, 5]);
-    line(selected.result.balances, '#344cbd', 2.4, [3, 4]);
-    line(current.balances, '#036d58', 3, []);
-    current.balances.forEach((amount, i) => {
-      ctx.fillStyle = '#fff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x(i), y(amount), 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    });
-    canvas.setAttribute('aria-label', 'Current order ends at ' + money(current.ending) +
+    if (!current || !svg.clientWidth) return;
+    const width = svg.clientWidth, height = svg.clientHeight;
+    movie = SequencePlot.draw(summary, current.balances, selected.result.balances, width, height);
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.innerHTML = movie.markup +
+      '<g id="cursor"><path d="M0 ' + movie.top + ' V' + movie.base + '" stroke="#c4d9d6" stroke-dasharray="2 4"/>' +
+      '<circle id="sky" r="5" stroke="#102c2b" stroke-width="2" fill="#68d8fc"/>' +
+      '<circle id="green" r="5" stroke="#102c2b" stroke-width="2" fill="#ccfa76"/></g>';
+    svg.setAttribute('aria-label', 'Current order ends at ' + money(current.ending) +
       '. Median ends at ' + money(summary.median) + '. Swap preview ends at ' + money(selected.result.ending));
+    seek(position);
   }
 
   function preview(pair) {
+    pause();
+    position = rates.length;
+    timeline.max = rates.length;
     selected = pair;
+    text('alternative', 'Swap Y' + (pair.i + 1) + ' ↔ Y' + (pair.j + 1));
     text('pair', 'Year ' + (pair.i + 1) + ' ↔ Year ' + (pair.j + 1));
     text('effect', deltaText(pair.delta));
-    text('swap-note', 'Dotted line ends at ' + money(pair.result.ending) + '. ' +
+    text('swap-note', 'Blue line ends at ' + money(pair.result.ending) + '. ' +
       (pair.result.firstMiss ? 'First shortfall in year ' + pair.result.firstMiss + '.' : 'All withdrawals covered.'));
     for (const button of el('matrix').querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.pair === pair.i + '-' + pair.j));
@@ -190,6 +222,7 @@
   }
 
   function lockResults(locked) {
+    if (locked) pause();
     el('results').inert = locked;
     el('export').disabled = locked;
   }
